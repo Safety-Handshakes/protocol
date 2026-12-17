@@ -1,0 +1,33 @@
+name: Proposal
+description: Propose a change or addition to the protocol.
+labels: ["proposal"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What the protocol cannot express or handle today, with a concrete situation.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: The change to SPEC.md, the schema and the examples. Changes are made to all three together.
+    validations:
+      required: true
+  - type: textarea
+    id: embodiments
+    attributes:
+      label: Embodiments affected
+      description: Which kinds of platform this matters for. Changes that only concern one platform usually belong in its templates.
+  - type: dropdown
+    id: compat
+    attributes:
+      label: Compatibility
+      options:
+        - Clarification (no change to valid handshakes)
+        - Addition (existing handshakes stay valid)
+        - Breaking (some valid handshakes become invalid, or a field changes meaning)
+    validations:
+      required: true

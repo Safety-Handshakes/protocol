@@ -6,12 +6,12 @@ embodiments, and small.
 
 ## Ways to contribute
 
-| | Open an issue labelled |
+| | Open an issue with the form |
 |---|---|
-| Something in the spec or schema is wrong, ambiguous, or contradicts itself | `spec-bug` |
-| A change or addition to the protocol | `proposal` |
-| You implemented the protocol on a platform, and want to share what worked and what did not | `implementation-report` |
-| A new worked example for an embodiment | `example` |
+| Something in the spec or schema is wrong, ambiguous, or contradicts itself | **Spec bug** |
+| A change or addition to the protocol | **Proposal** |
+| You implemented the protocol on a platform, and want to share what worked and what did not | **Implementation report** |
+| A new worked example for an embodiment | **Example** |
 
 Implementation reports are especially valuable. Please include the embodiment, how its
 stack's layers mapped onto guardians, which parts of the spec were hard to follow, and any

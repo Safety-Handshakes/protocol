@@ -1,0 +1,23 @@
+name: Example
+description: Contribute a worked handshake for an embodiment.
+labels: ["example"]
+body:
+  - type: input
+    id: embodiment
+    attributes:
+      label: Embodiment and hazard
+    validations:
+      required: true
+  - type: textarea
+    id: profile
+    attributes:
+      label: Profile
+      description: The profile values the example's numbers are computed from, with sources.
+    validations:
+      required: true
+  - type: textarea
+    id: handshake
+    attributes:
+      label: Handshake
+      description: The JSON, or a link to a pull request. It must validate against the schema.
+      render: json

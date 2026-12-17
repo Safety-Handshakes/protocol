@@ -1,0 +1,22 @@
+name: Spec bug
+description: Something in the specification, schema or examples is wrong, ambiguous or inconsistent.
+labels: ["spec-bug"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: File and section, e.g. SPEC.md §4.4 or schema field `params`.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: Quote the text, and say what is incorrect, ambiguous or contradictory.
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix

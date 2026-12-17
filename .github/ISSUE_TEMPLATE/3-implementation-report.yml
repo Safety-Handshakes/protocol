@@ -1,0 +1,35 @@
+name: Implementation report
+description: Share what happened when you implemented the protocol on a platform.
+labels: ["implementation-report"]
+body:
+  - type: input
+    id: embodiment
+    attributes:
+      label: Embodiment
+      description: e.g. 7-DoF arm, quadrotor, ground vehicle, software agent.
+    validations:
+      required: true
+  - type: textarea
+    id: mapping
+    attributes:
+      label: Stack mapping
+      description: Your stack's layers and safety mechanisms, and the guardians, monitors and enforcers they became.
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked
+  - type: textarea
+    id: hard
+    attributes:
+      label: What was hard or unclear
+      description: Sections of the spec that were hard to follow, and any invariant you could not preserve, with why.
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Implemented by
+      options:
+        - People
+        - A coding agent
+        - Both

@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use the Safety Handshakes Protocol, please cite the paper below."
+title: "Safety Handshakes Protocol"
+abstract: >-
+  A protocol for coordinating safety across the layers of an autonomy stack:
+  guardians exchange versioned assume-guarantee obligations, refined downward into
+  enforceable constraints and revised upward from evidence.
+type: software
+version: 0.1.0
+date-released: 2026-12-16
+license: CC-BY-4.0
+repository-code: "https://github.com/Safety-Handshakes/protocol"
+url: "https://safety-handshakes.github.io"
+keywords:
+  - robotics
+  - safety
+  - runtime assurance
+  - assume-guarantee contracts
+  - autonomous systems
+authors: &authors
+  - family-names: Ganai
+    given-names: Milan
+  - family-names: Dao
+    given-names: Jadelynn
+  - family-names: Holt
+    given-names: Finley R.
+  - family-names: Verma
+    given-names: Anushka
+  - family-names: Alora
+    given-names: John Irvin
+  - family-names: Zadeh
+    given-names: Reza Bosagh
+  - family-names: Barrett
+    given-names: Clark
+  - family-names: Pavone
+    given-names: Marco
+preferred-citation:
+  type: article
+  title: "Safety Handshakes: Bidirectional Assurances for Hierarchical Embodied Systems"
+  authors: *authors
+  year: 2026
