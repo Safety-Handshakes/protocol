@@ -1,0 +1,101 @@
+{
+  "protocol": "shp/0.1",
+  "id": "electronics.laptop",
+  "version": 1,
+  "title": "No liquid above the laptop",
+  "template": "no-liquid-over-electronics",
+  "issuer": "G2",
+  "holder": "G1",
+  "parent": null,
+  "children": [
+    "laptop.fresh",
+    "laptop.keepout"
+  ],
+  "kind": "conditional",
+  "claim": "enforced",
+  "scope": {
+    "entities": [
+      {
+        "id": "laptop",
+        "class": "laptop",
+        "properties": [
+          "electronics"
+        ],
+        "speed_bound_mps": 0
+      },
+      {
+        "id": "glass",
+        "class": "cup",
+        "properties": [
+          "liquid"
+        ]
+      }
+    ],
+    "phase": "carry"
+  },
+  "assumption": {
+    "text": "The laptop is tracked by the camera.",
+    "predicates": [
+      "laptop_tracked"
+    ]
+  },
+  "guarantee": {
+    "text": "The glass never passes above the laptop.",
+    "predicates": [
+      "no_liquid_above:laptop"
+    ]
+  },
+  "params": {},
+  "priority": {
+    "class": "property",
+    "rank": 2
+  },
+  "authority": {
+    "tighten": [],
+    "relax": [
+      "G2",
+      "operator"
+    ],
+    "renew": [
+      "G2"
+    ],
+    "supersede": [
+      "G2"
+    ],
+    "retire": [
+      "G2"
+    ],
+    "revoke": [
+      "operator"
+    ]
+  },
+  "validity": {
+    "from": 0,
+    "lease_s": null,
+    "retire_on": "laptop seen outside the workspace on 2 consecutive frames"
+  },
+  "monitors": [
+    "G1"
+  ],
+  "enforcers": [],
+  "fallback": {
+    "modes": [
+      "hold",
+      "retreat"
+    ]
+  },
+  "establishment": {
+    "lemmas": [
+      {
+        "from": [
+          "clear_of:laptop"
+        ],
+        "to": "no_liquid_above:laptop",
+        "by": "Horizontal clearance of at least the margin rules out the glass being above the laptop."
+      }
+    ]
+  },
+  "provenance": {
+    "reason": "Scene reasoning found a liquid carried toward electronics. illustrative (example profile, not a deployment)"
+  }
+}

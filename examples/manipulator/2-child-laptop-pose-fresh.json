@@ -1,0 +1,72 @@
+{
+  "protocol": "shp/0.1",
+  "id": "laptop.fresh",
+  "version": 1,
+  "title": "Laptop pose stays fresh",
+  "template": "pose-freshness",
+  "issuer": "G1",
+  "holder": "G1",
+  "parent": {
+    "id": "electronics.laptop",
+    "version": 1
+  },
+  "kind": "conditional",
+  "claim": "detected",
+  "scope": {
+    "entities": [
+      {
+        "id": "laptop",
+        "class": "laptop"
+      }
+    ]
+  },
+  "assumption": {
+    "text": "The laptop is tracked.",
+    "predicates": [
+      "laptop_tracked"
+    ],
+    "evidence": [
+      {
+        "channel": "laptop_pose",
+        "max_age_s": 0.5
+      }
+    ]
+  },
+  "guarantee": {
+    "text": "A laptop pose under 0.5 s old is available, or G1 reports that it is not.",
+    "predicates": [
+      "laptop_pose_fresh"
+    ],
+    "function": "age(laptop_pose) < 0.5 s"
+  },
+  "params": {},
+  "priority": {
+    "class": "property",
+    "rank": 2
+  },
+  "authority": {
+    "tighten": [],
+    "relax": [
+      "G1",
+      "operator"
+    ],
+    "retire": [
+      "G1"
+    ],
+    "revoke": [
+      "operator"
+    ]
+  },
+  "monitors": [
+    "G1"
+  ],
+  "enforcers": [],
+  "fallback": {
+    "modes": [
+      "hold"
+    ]
+  },
+  "provenance": {
+    "reason": "illustrative (example profile, not a deployment)"
+  }
+}

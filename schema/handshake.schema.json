@@ -1,0 +1,540 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://safety-handshakes.github.io/protocol/schema/v0.1/handshake.schema.json",
+  "title": "Safety Handshake",
+  "description": "One immutable version of a safety handshake: an assume-guarantee obligation (while `assumption` holds, `guarantee` is kept) together with what is needed to hold it at run time. Any change is a new version. See SPEC.md.",
+  "type": "object",
+  "required": [
+    "protocol",
+    "id",
+    "version",
+    "issuer",
+    "holder",
+    "kind",
+    "claim",
+    "scope",
+    "assumption",
+    "guarantee",
+    "params",
+    "priority",
+    "authority",
+    "fallback"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": "shp/0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]+$",
+      "description": "Stable identity shared by every version of this obligation."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Increases by one per committed change. Rejected or aborted proposals do not consume a number."
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "prepared",
+        "active",
+        "suspended",
+        "superseded",
+        "retired"
+      ],
+      "description": "Lifecycle state, maintained by the registry (SPEC §7)."
+    },
+    "title": {
+      "type": "string",
+      "description": "One line a person can read, e.g. 'Keep the glass 10 cm from the laptop'."
+    },
+    "template": {
+      "type": "string",
+      "description": "The template this handshake was instantiated from (SPEC §2.4)."
+    },
+    "issuer": {
+      "$ref": "#/$defs/participant",
+      "description": "Guardian or principal accountable for this version."
+    },
+    "holder": {
+      "$ref": "#/$defs/participant",
+      "description": "Guardian that monitors and enforces it. Must meet the deadline: timing.budget sums to at most timing.t_irr_s."
+    },
+    "parent": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/ref"
+        }
+      ],
+      "description": "The handshake this one helps establish, at the version in force when it was issued."
+    },
+    "children": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "Ordered ids of the children that establish this handshake. Each child may rely on the parent's assumption and on the guarantees of the children before it (SPEC §4)."
+    },
+    "kind": {
+      "enum": [
+        "hard",
+        "conditional"
+      ],
+      "description": "hard: binds in every mode and is never loosened at run time. conditional: binds nominal commands while the assumption is supported; on loss of support the edge falls back and the obligation stays."
+    },
+    "claim": {
+      "enum": [
+        "enforced",
+        "detected",
+        "expected"
+      ],
+      "description": "How the guarantee is upheld. enforced: a filter restricts commands. detected: a monitor alarms. expected: a principal is relied on, by `timing.concurrence_by_s`."
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entity"
+          },
+          "description": "Tracked entities the obligation concerns."
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Command edges whose commands it restricts (enforced claims)."
+        },
+        "phase": {
+          "type": "string",
+          "description": "Task phase in which it applies, e.g. 'carry', 'en route'."
+        },
+        "region": {
+          "description": "Spatial extent in the platform's frame; representation is left to the implementation."
+        }
+      }
+    },
+    "assumption": {
+      "$ref": "#/$defs/condition",
+      "description": "What the guarantee relies on. Each evidence channel bounds how old its latest observation may be before the assumption counts as unsupported."
+    },
+    "guarantee": {
+      "$ref": "#/$defs/condition",
+      "description": "What is kept while the assumption holds, at every instant. A breach while the assumption held remains a breach if the assumption fails later."
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/param"
+      },
+      "description": "Every number a monitor or enforcer uses, keyed by name. Nothing that affects enforcement lives outside this object. A clearance margin is stored as its terms, task_margin_m + uncertainty_m + speed_bound_mps * (age_s + reaction_s) + stop_m, and evaluated with the observation age at run time (SPEC §3.2)."
+    },
+    "priority": {
+      "type": "object",
+      "required": [
+        "class",
+        "rank"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "type": "string",
+          "description": "Default order: life_safety > platform > regulatory > property > task. Deployments may define others."
+        },
+        "rank": {
+          "type": "integer",
+          "description": "Higher ranks yield later in a conflict. Priority never confers authority."
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Who may perform each operation (SPEC §5), read from the version in force. An empty or absent `tighten` list lets any guardian tighten.",
+      "properties": {
+        "tighten": {
+          "$ref": "#/$defs/participants"
+        },
+        "relax": {
+          "$ref": "#/$defs/participants"
+        },
+        "renew": {
+          "$ref": "#/$defs/participants"
+        },
+        "supersede": {
+          "$ref": "#/$defs/participants"
+        },
+        "retire": {
+          "$ref": "#/$defs/participants"
+        },
+        "revoke": {
+          "$ref": "#/$defs/participants"
+        }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Seconds. The holder may hold an enforced handshake only if the budget terms sum to at most t_irr_s.",
+      "properties": {
+        "t_irr_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Time from hazard onset to the first violation if nothing reacts."
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Worst-case reaction chain of the holder.",
+          "properties": {
+            "period_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Period of the monitor that detects onset."
+            },
+            "latency_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Its worst-case latency, acquisition to verdict."
+            },
+            "decision_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Holder's worst-case decision time."
+            },
+            "comm_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Worst-case latency from monitor to enforcer."
+            },
+            "actuation_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Command to plant response."
+            },
+            "recovery_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Time for the fallback to reach its safe set."
+            },
+            "clock_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Bound on clock offset and jitter."
+            }
+          }
+        },
+        "switch_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Enforcer period plus worst-case solve time: how fast the edge can fall back. Used by the freshness gate."
+        },
+        "concurrence_by_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "For expected claims: time after onset by which the principal must concur."
+        }
+      }
+    },
+    "validity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "number",
+          "description": "Start time."
+        },
+        "lease_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "If set, without renewal the handshake lapses to fallback (it is not retired)."
+        },
+        "retire_on": {
+          "type": "string",
+          "description": "Positive evidence that the hazard has resolved, e.g. 'laptop seen outside the workspace on 2 consecutive frames'. Absence of detections never qualifies."
+        }
+      }
+    },
+    "enforcers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Enforcers that must acknowledge a new version before it commits."
+    },
+    "monitors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "required": [
+        "modes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "modes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Recovery modes in order of preference, taken from the stack's existing safe behaviours (e.g. hold, retreat, hover, divert). Degraded mode (hard limits only) is always the last resort."
+        },
+        "if_too_slow": {
+          "enum": [
+            "none",
+            "slow_down",
+            "generic_margin"
+          ],
+          "description": "Decided at creation when no layer meets the deadline: limit platform speed to v_r <= (d0 - m_task)/B - v_k, or rely on a hard generic margin around unclassified objects."
+        }
+      }
+    },
+    "establishment": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "For parents: reviewed implications used to check that the children establish this handshake.",
+      "properties": {
+        "lemmas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "to": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string",
+                "description": "The proof, test or argument behind it."
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Why this version exists.",
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Report ids it responds to."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/observation"
+          }
+        },
+        "said": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A principal's words, verbatim, when they justify it."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "participant": {
+      "type": "string",
+      "description": "A guardian (e.g. G0, G1, G2), enforcer, registry or principal (e.g. operator, pilot)."
+    },
+    "participants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/participant"
+      },
+      "uniqueItems": true
+    },
+    "ref": {
+      "type": "object",
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "id",
+        "class"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string",
+          "description": "e.g. person, laptop, storm_cell."
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "e.g. liquid, electronics, fragile."
+        },
+        "speed_bound_mps": {
+          "type": "number",
+          "minimum": 0,
+          "description": "v_k: assumed maximum speed, with its source in the profile."
+        },
+        "uncertainty_m": {
+          "type": "number",
+          "minimum": 0,
+          "description": "sigma_k: extent uncertainty."
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "required": [
+        "predicates"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The condition in plain words."
+        },
+        "predicates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Named predicates the condition is the conjunction of. Names are shared across handshakes so establishment can be checked."
+        },
+        "function": {
+          "type": "string",
+          "description": "What a monitor evaluates, e.g. 'h(x) = dist(glass, laptop) - margin_m >= 0'."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "channel",
+              "max_age_s"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "channel": {
+                "type": "string"
+              },
+              "max_age_s": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "w_c: maximum age of the latest observation, measured from acquisition time."
+              }
+            }
+          }
+        }
+      }
+    },
+    "param": {
+      "type": "object",
+      "required": [
+        "value",
+        "tighter"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "tighter": {
+          "enum": [
+            "larger",
+            "smaller"
+          ],
+          "description": "Which direction is safer, so tighten and relax are decidable."
+        },
+        "floor": {
+          "type": "number",
+          "description": "Loosest value any relaxation may reach. For the margin terms computed from the profile (uncertainty_m, speed_bound_mps, reaction_s, stop_m) the floor is the computed value itself, so no version can undercut the physics."
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the value comes from: measurement, documentation, a cited standard, or 'estimate (unverified)'."
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "required": [
+        "channel",
+        "acquired_at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "type": "string"
+        },
+        "acquired_at": {
+          "type": "number",
+          "description": "When the sensor sampled the world, not when the message arrived."
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "protocol": "shp/0.1",
+  "id": "standoff.crowd_1",
+  "version": 1,
+  "title": "Keep 30 m from the crowd",
+  "template": "people-standoff",
+  "issuer": "G2",
+  "holder": "G0",
+  "parent": null,
+  "kind": "conditional",
+  "claim": "enforced",
+  "scope": {
+    "entities": [
+      {
+        "id": "crowd_1",
+        "class": "person_group",
+        "speed_bound_mps": 2.0,
+        "uncertainty_m": 2.0
+      }
+    ],
+    "edges": [
+      "velocity_setpoint"
+    ],
+    "phase": "en route"
+  },
+  "assumption": {
+    "text": "People move no faster than 2 m/s; detections refresh every second.",
+    "predicates": [
+      "crowd_tracked",
+      "people_speed_bounded"
+    ],
+    "evidence": [
+      {
+        "channel": "crowd_detections",
+        "max_age_s": 2.0
+      }
+    ]
+  },
+  "guarantee": {
+    "text": "The aircraft never comes within the standoff of the crowd's reachable set.",
+    "predicates": [
+      "clear_of:crowd_1"
+    ],
+    "function": "h = dist(aircraft, crowd_1 outline) - (task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s) + stop_m) >= 0; CBF: dh/dt >= -alpha*h"
+  },
+  "params": {
+    "task_margin_m": {
+      "value": 30,
+      "unit": "m",
+      "tighter": "larger",
+      "floor": 20,
+      "source": "illustrative (example profile, not a deployment)",
+      "range": [
+        0,
+        150
+      ]
+    },
+    "uncertainty_m": {
+      "value": 3.0,
+      "unit": "m",
+      "tighter": "larger",
+      "floor": 3.0,
+      "source": "illustrative (example profile, not a deployment)"
+    },
+    "speed_bound_mps": {
+      "value": 2.0,
+      "unit": "m/s",
+      "tighter": "larger",
+      "floor": 2.0,
+      "source": "illustrative (example profile, not a deployment)"
+    },
+    "reaction_s": {
+      "value": 0.32,
+      "unit": "s",
+      "tighter": "larger",
+      "floor": 0.32,
+      "source": "illustrative (example profile, not a deployment)"
+    },
+    "stop_m": {
+      "value": 5.167,
+      "unit": "m",
+      "tighter": "larger",
+      "floor": 5.167,
+      "source": "illustrative (example profile, not a deployment)"
+    },
+    "cbf_alpha": {
+      "value": 1.0,
+      "unit": "1/s",
+      "tighter": "smaller",
+      "floor": 1.0,
+      "source": "illustrative (example profile, not a deployment)"
+    }
+  },
+  "priority": {
+    "class": "life_safety",
+    "rank": 9
+  },
+  "authority": {
+    "tighten": [],
+    "relax": [
+      "G2",
+      "operator"
+    ],
+    "retire": [
+      "G2"
+    ],
+    "revoke": [
+      "operator"
+    ]
+  },
+  "timing": {
+    "t_irr_s": 4.286,
+    "budget": {
+      "period_s": 1.0,
+      "latency_s": 0.2,
+      "decision_s": 0,
+      "comm_s": 0.05,
+      "actuation_s": 0.1,
+      "recovery_s": 1.667,
+      "clock_s": 0.01
+    },
+    "switch_s": 0.22
+  },
+  "validity": {
+    "from": 0,
+    "lease_s": null,
+    "retire_on": "crowd seen dispersed (no person within the standoff plus reach) on 2 consecutive detections"
+  },
+  "monitors": [
+    "G1"
+  ],
+  "enforcers": [
+    "G0/velocity_setpoint"
+  ],
+  "fallback": {
+    "modes": [
+      "hover",
+      "back_out_along_flown_path",
+      "land"
+    ],
+    "if_too_slow": "none"
+  },
+  "provenance": {
+    "reason": "Mission rules require a standoff from people; held by the velocity filter. illustrative (example profile, not a deployment)"
+  }
+}

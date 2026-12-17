@@ -1,0 +1,145 @@
+{
+  "protocol": "shp/0.1",
+  "id": "laptop.keepout",
+  "version": 1,
+  "title": "Keep the glass 10 cm from the laptop",
+  "template": "keep-out",
+  "issuer": "G1",
+  "holder": "G0",
+  "parent": {
+    "id": "electronics.laptop",
+    "version": 1
+  },
+  "kind": "conditional",
+  "claim": "enforced",
+  "scope": {
+    "entities": [
+      {
+        "id": "laptop",
+        "class": "laptop",
+        "speed_bound_mps": 0,
+        "uncertainty_m": 0.0
+      }
+    ],
+    "edges": [
+      "arm"
+    ]
+  },
+  "assumption": {
+    "text": "The laptop's pose is fresh.",
+    "predicates": [
+      "laptop_pose_fresh"
+    ],
+    "evidence": [
+      {
+        "channel": "laptop_pose",
+        "max_age_s": 0.5
+      }
+    ]
+  },
+  "guarantee": {
+    "text": "Horizontal clearance from the laptop stays above the margin.",
+    "predicates": [
+      "clear_of:laptop"
+    ],
+    "function": "h = dist(glass, laptop) - (task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s) + stop_m) >= 0"
+  },
+  "params": {
+    "task_margin_m": {
+      "value": 0.1,
+      "unit": "m",
+      "tighter": "larger",
+      "floor": 0.05,
+      "source": "illustrative (example profile, not a deployment)",
+      "range": [
+        0,
+        0.5
+      ]
+    },
+    "uncertainty_m": {
+      "value": 0.01,
+      "unit": "m",
+      "tighter": "larger",
+      "floor": 0.01,
+      "source": "illustrative (example profile, not a deployment)"
+    },
+    "speed_bound_mps": {
+      "value": 0.0,
+      "unit": "m/s",
+      "tighter": "larger",
+      "floor": 0.0,
+      "source": "illustrative (example profile, not a deployment)"
+    },
+    "reaction_s": {
+      "value": 0.117,
+      "unit": "s",
+      "tighter": "larger",
+      "floor": 0.117,
+      "source": "illustrative (example profile, not a deployment)"
+    },
+    "stop_m": {
+      "value": 0.029,
+      "unit": "m",
+      "tighter": "larger",
+      "floor": 0.029,
+      "source": "illustrative (example profile, not a deployment)"
+    }
+  },
+  "priority": {
+    "class": "property",
+    "rank": 2
+  },
+  "authority": {
+    "tighten": [],
+    "relax": [
+      "G1",
+      "operator"
+    ],
+    "renew": [
+      "G1"
+    ],
+    "supersede": [
+      "G1"
+    ],
+    "retire": [
+      "G1"
+    ],
+    "revoke": [
+      "operator"
+    ]
+  },
+  "timing": {
+    "t_irr_s": 0.4,
+    "budget": {
+      "period_s": 0.033,
+      "latency_s": 0.05,
+      "decision_s": 0,
+      "comm_s": 0.005,
+      "actuation_s": 0.03,
+      "recovery_s": 0.1,
+      "clock_s": 0.005
+    },
+    "switch_s": 0.087
+  },
+  "validity": {
+    "from": 0,
+    "lease_s": null,
+    "retire_on": "laptop seen outside the workspace on 2 consecutive frames"
+  },
+  "monitors": [
+    "G1"
+  ],
+  "enforcers": [
+    "G0/arm"
+  ],
+  "fallback": {
+    "modes": [
+      "hold",
+      "retreat"
+    ],
+    "if_too_slow": "none"
+  },
+  "provenance": {
+    "reason": "Refines electronics.laptop for the control-rate filter. illustrative (example profile, not a deployment)"
+  }
+}
