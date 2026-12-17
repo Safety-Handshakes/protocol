@@ -38,4 +38,9 @@ preferred-citation:
   type: article
   title: "Safety Handshakes: Bidirectional Assurances for Hierarchical Embodied Systems"
   authors: *authors
+  journal: "arXiv preprint"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.27056"
+  url: "https://arxiv.org/abs/2612.27056"
   year: 2026

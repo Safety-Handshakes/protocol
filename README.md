@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://arxiv.org/abs/2612.27056"><img alt="arXiv 2612.27056" src="https://img.shields.io/badge/arXiv-2612.27056-B31B1B?style=flat-square"></a>
   <a href="SPEC.md"><img alt="Specification v0.1" src="https://img.shields.io/badge/specification-v0.1-3A78F2?style=flat-square"></a>
   <a href="schema/handshake.schema.json"><img alt="JSON Schema 2020-12" src="https://img.shields.io/badge/JSON%20Schema-2020--12-2B3BC4?style=flat-square"></a>
   <a href="https://github.com/Safety-Handshakes/protocol/actions/workflows/validate.yml"><img alt="Validate" src="https://img.shields.io/github/actions/workflow/status/Safety-Handshakes/protocol/validate.yml?branch=main&label=examples&style=flat-square"></a>
@@ -147,8 +148,8 @@ enters recovery and reports the failure while the obligation stays registered. S
 - [`AGENTS.md`](AGENTS.md): instructions for coding agents
 - [`CHANGELOG.md`](CHANGELOG.md): release history
 - [Project page](https://safety-handshakes.github.io): videos and results
-- Paper: *Safety Handshakes: Bidirectional Assurances for Hierarchical Embodied Systems*
-  (arXiv link to follow)
+- [Paper (arXiv:2612.27056)](https://arxiv.org/abs/2612.27056): *Safety Handshakes:
+  Bidirectional Assurances for Hierarchical Embodied Systems*
 
 ## Contributing
 
@@ -164,6 +165,7 @@ Bug reports, proposals, implementation reports and new examples are welcome. See
   author  = {Ganai, Milan and Dao, Jadelynn and Holt, Finley R. and
              Verma, Anushka and Alora, John Irvin and Zadeh, Reza Bosagh and
              Barrett, Clark and Pavone, Marco},
+  journal = {arXiv preprint arXiv:2612.27056},
   year    = {2026}
 }
 ```
