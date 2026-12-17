@@ -28,14 +28,11 @@ invariant you could not preserve.
    - `schema/handshake.schema.json`;
    - affected files in `examples/`;
    - `AGENTS.md`, if it changes what an implementer does.
-3. **Keep examples valid.** Every file in `examples/` validates against the schema:
+3. **Keep examples valid.** Every file in `examples/` must validate against the schema:
 
-   ```
-   python -m pip install jsonschema
-   python -c "import json, glob, jsonschema
-   s = json.load(open('schema/handshake.schema.json'))
-   for f in glob.glob('examples/**/*.json', recursive=True):
-       jsonschema.validate(json.load(open(f)), s); print('ok', f)"
+   ```bash
+   pip install check-jsonschema
+   check-jsonschema --schemafile schema/handshake.schema.json examples/*/*.json
    ```
 
 4. **Show your numbers.** A new or changed formula states its inputs, and every value in an

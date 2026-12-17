@@ -9,69 +9,101 @@
   <a href="LICENSE"><img alt="License: CC BY 4.0" src="https://img.shields.io/badge/license-CC%20BY%204.0-1F2D52?style=flat-square"></a>
 </p>
 
-<p align="center">
-  <a href="SPEC.md"><b>Specification</b></a> &nbsp;·&nbsp;
-  <a href="schema/handshake.schema.json"><b>Schema</b></a> &nbsp;·&nbsp;
-  <a href="examples/"><b>Examples</b></a> &nbsp;·&nbsp;
-  <a href="AGENTS.md"><b>Guide for coding agents</b></a> &nbsp;·&nbsp;
-  <a href="https://safety-handshakes.github.io"><b>Project page</b></a> &nbsp;·&nbsp;
-  <b>Paper</b> (arXiv, forthcoming)
-</p>
+# Safety Handshakes Protocol
 
----
+A specification for coordinating safety mechanisms across the layers of an autonomy
+stack: planners, learned policies, controllers and human operators.
 
-Modern robots and autonomous vehicles reason at one layer and act at another. A
-vision-language model can notice that a robot is carrying a glass of water toward a
-laptop; only a fast control-level filter can keep the glass clear in time. Each safety
-mechanism works, but on its own the system can still fail.
+Each layer gets a *guardian*. Guardians exchange *handshakes*, which are versioned
+obligations of the form "while assumption A holds, guarantee G is kept":
 
-Safety Handshakes connect them. Each layer gets a **guardian**, and guardians exchange
-**handshakes**: versioned *assume–guarantee* obligations of the form "while this holds,
-that is kept".
+- Handshakes go **down** to the layer that can enforce them.
+- Failures and evidence go **up**, so obligations can be revised.
+- Obligations change only through checked, versioned updates.
 
-| | |
+The protocol has been used on a Franka FR3 arm, a quadrotor, and two crewed aircraft.
+
+**Contents:** [What's in this repo](#whats-in-this-repo) ·
+[Quick start](#quick-start) · [How it works](#how-it-works) ·
+[Example](#example) · [Documentation](#documentation) · [Contributing](#contributing) ·
+[Citation](#citation) · [License](#license)
+
+## What's in this repo
+
+This repository is a specification, not a library. There is nothing to install or run.
+You implement the protocol in your own stack, in any language, using:
+
+| File | Purpose |
 |---|---|
-| **Down** | An obligation recognized at one layer is refined into a constraint another layer can enforce |
-| **Up** | Failures, interventions and evidence are reported back, so obligations can be revised |
-| **Over time** | Obligations change with evidence. Stale evidence triggers a fallback, never a silent removal, and loosening requires explicit authority. |
+| [`SPEC.md`](SPEC.md) | The protocol: concepts, parameter formulas, update rules, invariants, test procedure |
+| [`schema/handshake.schema.json`](schema/handshake.schema.json) | JSON Schema for the handshake record |
+| [`examples/`](examples/) | Valid handshakes for a manipulator, a multirotor and a crewed aircraft |
+| [`AGENTS.md`](AGENTS.md) | Instructions for a coding agent implementing the protocol in an existing stack |
 
-The protocol does not prescribe how hazards are perceived, how constraints are enforced,
-or how messages are sent. It wraps existing stacks without changing them, including
-learned planners, safety filters, flight software and human operators. It has been
-demonstrated on a Franka FR3 arm, a multirotor, and two crewed aircraft.
+## Quick start
+
+**Validate handshakes against the schema**
+
+```bash
+git clone https://github.com/Safety-Handshakes/protocol.git
+cd protocol
+pip install check-jsonschema
+check-jsonschema --schemafile schema/handshake.schema.json examples/*/*.json
+```
+
+Use the same command on handshakes your system produces. Any JSON Schema 2020-12
+validator works.
+
+**Implement it with a coding agent**
+
+Clone this repository next to your stack, then give your agent (Claude Code, Cursor,
+Copilot) a prompt like:
+
+```text
+Implement the Safety Handshakes Protocol in this repository, following
+../protocol/AGENTS.md. Do not modify the existing stack.
+```
+
+The agent maps your stack onto guardians and enforcers, computes the parameters from your
+platform's measured properties, implements the protocol, and reports back what it decided.
+
+**Implement it yourself**
+
+Read [`SPEC.md`](SPEC.md) §1–4 for the concepts and formulas, then §7–9 for admission,
+updates and enforcement. [`AGENTS.md`](AGENTS.md) lists the order of work.
 
 ## How it works
 
 <p align="center">
-  <img src="assets/architecture.png" alt="Guardians pass handshakes down and reports up, alongside the autonomy stack. (a) Normal operation. (b) Recovery: a monitor detects a failure, the guardian falls back and reports, and the obligation is reissued and refined." width="100%">
+  <img src="assets/architecture.png" alt="Guardians pass handshakes down and reports up alongside the autonomy stack, in normal operation (a) and recovery (b)." width="100%">
 </p>
-<p align="center"><sub><b>(a)</b> Systems pass commands down; guardians pass handshakes down and reports up. <b>(b)</b> A monitor detects a failure (1), its guardian falls back (2) and reports (3), and the upper guardian reissues the obligation (4), which is refined for the layer below (5).</sub></p>
+<p align="center"><sub><b>(a)</b> Systems pass commands down. Guardians pass handshakes down and reports up. <b>(b)</b> A monitor detects a failure (1). Its guardian falls back (2) and reports (3). The upper guardian reissues the obligation (4), which is refined for the layer below (5).</sub></p>
 
-**At design time**, once per platform, you describe your system:
+The work splits into two phases.
 
-| | |
+**Design time** (once per platform):
+
+| Step | What you do |
 |---|---|
-| **Profile** | How fast your platform moves and stops, how fresh its sensors are, how long each layer takes to react |
-| **Layers** | Which part of your stack each guardian watches, which commands it filters, which safe behaviours (stop, hover, divert) already exist |
-| **Templates** | Starting obligations for hazards you expect, with starting margins |
+| Profile | Record how fast the platform moves and stops, sensor rates and latencies, and how long each layer takes to react |
+| Layers | Map the stack's layers to guardians, its command interfaces to enforcers, and its existing safe behaviours (stop, hover, divert) to recovery modes |
+| Templates | Write starting handshakes for hazards you expect, with starting margins |
+| Parameters | Compute margins, deadlines, maximum evidence ages, and which layer can react fast enough for each hazard (SPEC §4) |
 
-From these, every safety number is **computed**: margins, deadlines, how old evidence may
-be, and which layer is fast enough to hold which hazard.
+**Run time** (continuously):
 
-**At run time**, the guardians take over:
-
-| | |
+| Step | What the guardians do |
 |---|---|
-| **Detect** | Notice hazards, including ones nobody anticipated |
-| **Issue** | Create obligations from templates, never with less margin than the physics requires |
-| **Enforce** | Filter every command, and fall back locally the moment evidence goes stale |
-| **Revise** | Tighten, relax or retire obligations as the scenario changes, within authority and floors |
-| **Report** | Send failures and clearances upward, and escalate to a person when needed |
+| Detect | Find hazards, including ones not anticipated in the templates |
+| Issue | Create handshakes from templates; margins never go below the physical minimum |
+| Enforce | Filter every command, and fall back locally as soon as evidence is too old |
+| Revise | Tighten, relax or retire handshakes, subject to authority and floors |
+| Report | Send failures and clearances up, and escalate to a person when needed |
 
-## A handshake
+## Example
 
-The keep-out that holds a glass clear of a laptop, abridged from
-[`examples/manipulator`](examples/manipulator/3-child-laptop-keepout.json):
+The keep-out that keeps a carried glass away from a laptop, abridged from
+[`examples/manipulator/3-child-laptop-keepout.json`](examples/manipulator/3-child-laptop-keepout.json):
 
 ```json
 {
@@ -100,33 +132,26 @@ The keep-out that holds a glass clear of a laptop, abridged from
 }
 ```
 
-If the laptop is hidden from the camera, the filter holds the robot before the pose goes
-stale and reports up. The obligation is **not dropped**. A guardian with authority widens
-the keep-out to cover what the laptop could have done unseen, and the robot continues.
-When the laptop is visible again, the original margin returns.
+G1 issues this handshake and G0, the safety filter, enforces it. If the laptop's pose is
+older than 0.5 s, for example because something hides it from the camera, G0 holds the
+arm and reports up. The handshake stays in force. A guardian with authority can widen the
+margin to account for the uncertainty and let the arm continue.
 
-## Get started
+## Documentation
 
-| You are | Start with |
-|---|---|
-| A researcher or engineer | [`SPEC.md`](SPEC.md): concepts, parameter formulas, the protocol, its invariants |
-| Building an implementation | [`schema/handshake.schema.json`](schema/handshake.schema.json) and [`examples/`](examples/) |
-| A coding agent adding it to a stack | [`AGENTS.md`](AGENTS.md): order of work, what to decide, what to bring to the owner |
+- [`SPEC.md`](SPEC.md): the full specification
+- [`AGENTS.md`](AGENTS.md): instructions for coding agents
+- [`CHANGELOG.md`](CHANGELOG.md): release history
+- [Project page](https://safety-handshakes.github.io): videos and results
+- Paper: *Safety Handshakes: Bidirectional Assurances for Hierarchical Embodied Systems*
+  (arXiv link to follow)
 
-## Repository
+## Contributing
 
-```
-SPEC.md          the protocol specification
-AGENTS.md        guide for coding agents implementing it
-schema/          JSON Schema of the handshake record
-examples/        worked handshakes: manipulator, multirotor, crewed aircraft
-CHANGELOG.md     release history
-CONTRIBUTING.md  how to report issues and propose changes
-```
+Bug reports, proposals, implementation reports and new examples are welcome. See
+[`CONTRIBUTING.md`](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Citation
-
-If you use the protocol, please cite the paper:
 
 ```bibtex
 @article{ganaidao2026safetyhandshakes,
@@ -141,5 +166,4 @@ If you use the protocol, please cite the paper:
 
 ## License
 
-The specification, schema and examples are released under [CC BY 4.0](LICENSE).
-Contributions are welcome; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+[CC BY 4.0](LICENSE)
