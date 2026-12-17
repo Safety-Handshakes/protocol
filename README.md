@@ -37,7 +37,7 @@ You implement the protocol in your own stack, in any language, using:
 |---|---|
 | [`SPEC.md`](SPEC.md) | The protocol: concepts, parameter formulas, update rules, invariants, test procedure |
 | [`schema/handshake.schema.json`](schema/handshake.schema.json) | JSON Schema for the handshake record |
-| [`examples/`](examples/) | Valid handshakes for a manipulator, a multirotor and a crewed aircraft |
+| [`examples/`](examples/) | Valid handshakes for a manipulator, a multirotor and a crewed aircraft, with the profiles their numbers are computed from |
 | [`AGENTS.md`](AGENTS.md) | Instructions for a coding agent implementing the protocol in an existing stack |
 
 ## Quick start

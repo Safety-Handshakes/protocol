@@ -52,7 +52,7 @@
     },
     "template": {
       "type": "string",
-      "description": "The template this handshake was instantiated from (SPEC §2.4)."
+      "description": "The template this handshake was instantiated from (SPEC §3)."
     },
     "issuer": {
       "$ref": "#/$defs/participant",
@@ -79,7 +79,7 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Ordered ids of the children that establish this handshake. Each child may rely on the parent's assumption and on the guarantees of the children before it (SPEC §4)."
+      "description": "Ordered ids of the children that establish this handshake. Each child may rely on the parent's assumption and on the guarantees of the children before it (SPEC §5)."
     },
     "kind": {
       "enum": [
@@ -136,7 +136,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/param"
       },
-      "description": "Every number a monitor or enforcer uses, keyed by name. Nothing that affects enforcement lives outside this object. A clearance margin is stored as its terms, task_margin_m + uncertainty_m + speed_bound_mps * (age_s + reaction_s) + stop_m, and evaluated with the observation age at run time (SPEC §3.2)."
+      "description": "Every number a monitor or enforcer uses, keyed by name. Nothing that affects enforcement lives outside this object. A clearance margin is stored as its terms, task_margin_m + uncertainty_m + speed_bound_mps * (age_s + reaction_s) + stop_m, and evaluated with the observation age at run time (SPEC §4.2)."
     },
     "priority": {
       "type": "object",
@@ -159,7 +159,7 @@
     "authority": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Who may perform each operation (SPEC §5), read from the version in force. An empty or absent `tighten` list lets any guardian tighten.",
+      "description": "Who may perform each operation (SPEC §6), read from the version in force. An empty or absent `tighten` list lets any guardian tighten.",
       "properties": {
         "tighten": {
           "$ref": "#/$defs/participants"
