@@ -2,7 +2,7 @@
   "protocol": "shp/0.1",
   "id": "laptop.fresh",
   "version": 1,
-  "title": "Laptop pose stays fresh",
+  "title": "Monitor laptop-pose freshness",
   "template": "pose-freshness",
   "issuer": "G1",
   "holder": "G1",
@@ -24,16 +24,10 @@
     "text": "The laptop is tracked.",
     "predicates": [
       "laptop_tracked"
-    ],
-    "evidence": [
-      {
-        "channel": "laptop_pose",
-        "max_age_s": 0.5
-      }
     ]
   },
   "guarantee": {
-    "text": "A laptop pose under 0.5 s old is available, or G1 reports that it is not.",
+    "text": "Check the freshness predicate and report stale or unavailable poses.",
     "predicates": [
       "laptop_pose_fresh"
     ],

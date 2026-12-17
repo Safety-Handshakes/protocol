@@ -44,7 +44,7 @@
         "superseded",
         "retired"
       ],
-      "description": "Lifecycle state, maintained by the registry (SPEC §7)."
+      "description": "Optional snapshot of the registry lifecycle state. It is not authoritative proposal content (SPEC §2)."
     },
     "title": {
       "type": "string",
@@ -60,7 +60,7 @@
     },
     "holder": {
       "$ref": "#/$defs/participant",
-      "description": "Guardian that monitors and enforces it. Must meet the deadline: timing.budget sums to at most timing.t_irr_s."
+      "description": "Participant responsible for coordinating this obligation at its layer. An enforced leaf needs a sound enforcer and a deadline budget (SPEC §4.5)."
     },
     "parent": {
       "oneOf": [
@@ -71,7 +71,7 @@
           "$ref": "#/$defs/ref"
         }
       ],
-      "description": "The handshake this one helps establish, at the version in force when it was issued."
+      "description": "Parent obligation and version established by this child in the resulting registry state."
     },
     "children": {
       "type": "array",
@@ -136,7 +136,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/param"
       },
-      "description": "Every number a monitor or enforcer uses, keyed by name. Nothing that affects enforcement lives outside this object. A clearance margin is stored as its terms, task_margin_m + uncertainty_m + speed_bound_mps * (age_s + reaction_s) + stop_m, and evaluated with the observation age at run time (SPEC §4.2)."
+      "description": "Versioned numeric parameters used by the obligation. Measured runtime state and evidence are inputs to those parameters and predicates (SPEC §4.2)."
     },
     "priority": {
       "type": "object",
@@ -194,7 +194,7 @@
         "budget": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Worst-case reaction chain of the holder.",
+          "description": "Reaction-path time bounds in seconds. Include enforcer scheduling and execution before effect without double-counting (SPEC §4.5).",
           "properties": {
             "period_s": {
               "type": "number",
@@ -251,7 +251,7 @@
       "properties": {
         "from": {
           "type": "number",
-          "description": "Start time."
+          "description": "Earliest activation time in the deployment clock domain. A version still needs an authoritative commit."
         },
         "lease_s": {
           "type": [
@@ -272,7 +272,7 @@
       "items": {
         "type": "string"
       },
-      "description": "Enforcers that must acknowledge a new version before it commits."
+      "description": "Enforcers associated with this version. Updates require acknowledgements from every affected enforcer, including those on the outgoing version (SPEC §8)."
     },
     "monitors": {
       "type": "array",
@@ -293,7 +293,7 @@
             "type": "string"
           },
           "minItems": 1,
-          "description": "Recovery modes in order of preference, taken from the stack's existing safe behaviours (e.g. hold, retreat, hover, divert). Degraded mode (hard limits only) is always the last resort."
+          "description": "Reviewed recovery modes in order of preference. Their eligibility depends on the deployment and the current state (SPEC §9)."
         },
         "if_too_slow": {
           "enum": [
@@ -301,7 +301,7 @@
             "slow_down",
             "generic_margin"
           ],
-          "description": "Decided at creation when no layer meets the deadline: limit platform speed to v_r <= (d0 - m_task)/B - v_k, or rely on a hard generic margin around unclassified objects."
+          "description": "Records a reviewed change to the operating envelope when the nominal reaction budget did not fit the deadline (SPEC §4.5)."
         }
       }
     },
@@ -452,7 +452,7 @@
         },
         "function": {
           "type": "string",
-          "description": "What a monitor evaluates, e.g. 'h(x) = dist(glass, laptop) - margin_m >= 0'."
+          "description": "Documentation of the reviewed computation or predicate. The field is not an executable expression."
         },
         "evidence": {
           "type": "array",
@@ -470,7 +470,7 @@
               "max_age_s": {
                 "type": "number",
                 "exclusiveMinimum": 0,
-                "description": "w_c: maximum age of the latest observation, measured from acquisition time."
+                "description": "Maximum observation age from acquisition. Apply the switch and clock reserve before permitting nominal commands (SPEC §4.4)."
               }
             }
           }

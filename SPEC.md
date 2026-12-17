@@ -42,14 +42,16 @@ from G0 (fastest, least context) upward.
 | **Principal** | A person or outside authority (operator, pilot, air traffic control) that holds authority and receives escalations |
 
 Handshakes go to the layer that can enforce them, reports go up, and guardians can also
-issue to peers, such as a cross-robot guardian coordinating two arms. The safety layer
-wraps the existing stack without modifying it.
+issue to peers, such as a cross-robot guardian coordinating two arms. The safety layer uses the stack's existing command interfaces wherever possible. Every
+command path covered by an enforced claim must pass through its enforcer.
 
 ## 2. The handshake
 
 A handshake is an assume–guarantee obligation: **while assumption A holds, guarantee G is
 kept**. G counts at every instant, so a breach while A held remains a breach even if A fails
-later. A version is immutable; any change is a new version.
+later. Obligation content is immutable within a version. The registry tracks lifecycle
+state and command epochs separately. The optional `status` field is a snapshot of that
+state and confers no authority.
 
 The record has the following parts. The [schema](schema/handshake.schema.json) defines
 each field.
@@ -60,7 +62,7 @@ each field.
 | Tree | `parent`, `children` | How it refines, and is refined by, others (§5) |
 | Governance | `issuer`, `holder`, `authority`, `priority` | Who answers for it, who may change it, what yields first |
 | Obligation | `kind`, `claim`, `scope`, `assumption`, `guarantee` | What is protected, under what conditions, how |
-| Numbers | `params` | Every number a monitor or enforcer uses, each with its tighter direction, floor and source |
+| Numbers | `params` | Versioned numeric obligation parameters, with their tighter direction, floor and source |
 | Time | `timing`, `validity` | Deadline and reaction budget; lease and retirement condition |
 | Execution | `monitors`, `enforcers`, `fallback` | Who checks it, who must acknowledge it, what happens on failure |
 | Justification | `establishment`, `provenance` | Why its children suffice; why it exists |
@@ -70,22 +72,19 @@ every mode and is never loosened at run time. A **conditional** handshake binds 
 commands while its assumption is supported. When support is lost, the edge falls back
 and the obligation stays.
 
-**Claim.** **Enforced**: a filter restricts commands so that G holds while A does. This
-rests on the filter's soundness, which comes from its design (a barrier-function proof, a
-reachability computation) and is recorded, not established, by the protocol. **Detected**:
-a monitor alarms. **Expected**: a principal is relied on by a stated time.
+**Claim.** An **enforced** claim restricts commands and needs a sound enforcer or an
+establishment argument through its children. A **detected** claim monitors a predicate
+and reports failure or loss of support. An **expected** claim relies on a named
+principal, with a deadline for concurrence. Only enforced claims add command restrictions.
+For a detected claim, reporting that a predicate failed does not make that predicate
+true. For an expected claim, concurrence is evidence of agreement, not of execution.
 
-**Tighter and looser.** Every parameter declares which direction is safer. A version H′ is
-**tighter** than H when:
-
-- no parameter is looser;
-- no evidence age is longer;
-- no assumption predicate is added;
-- no guarantee predicate is removed;
-- the claim is not lowered.
-
-It is **looser** in the reverse case and **mixed** otherwise. This is decidable from the
-two records, which is what lets authority be checked mechanically.
+**Comparing versions.** An update is a tightening if it preserves coverage and narrows
+the allowed behavior under the current obligation, without weakening its guarantee.
+Within a reviewed template, signed parameter comparisons and predicate implication
+checks can establish this relation. Extending scope, changing claims, changing fallback,
+or changing governance requires review under the affected deployment policy. If the
+registry cannot prove an update only tightens, it must not admit it as a tightening.
 
 ## 3. Instantiating for an embodiment
 
@@ -149,16 +148,20 @@ scenario changes.
 | ε_clk | Bound on clock offset |
 | T_rec | For each recovery mode: time to reach its safe set |
 
-Worst cases throughout, never means.
+Use conservative upper bounds on latency and a conservative lower bound on the time
+available to react. A measured percentile is an empirical bound with stated coverage.
+Carry that limitation into the assurance claim and test tail overruns.
 
 ### 4.2 Margin
 
   **m(τ) = m_task + (σ_c + σ_k) + v_k·(τ + T_react) + s_stop**
 
-with τ the age of the observation, T_react = T_sw + T_act, and s_stop = v_r·Δ_e + v_r²/(2a_r).
+with τ the age of the observation, T_react = T_sw + T_act, and s_stop = v_r·T_react + v_r²/(2a_r).
 
-The margin covers everything that can close the gap between the last observation and the
-moment the fallback takes effect. It is stored as its terms: `task_margin_m`,
+This is a worked model for an edge that can brake with the stated deceleration. The
+deployment must verify that the terms cover relative motion, including travel during
+latency, estimation error and the chosen recovery. Supply a different model if the
+assumed braking or motion bounds do not apply. Store the clearance as its terms: `task_margin_m`,
 `uncertainty_m`, `speed_bound_mps`, `reaction_s` and `stop_m`. The enforcer evaluates m(τ)
 every cycle, so the keep-out of a moving entity grows with observation age, and that of a
 static one stays constant. The floor of each term except the task margin is its value from
@@ -169,8 +172,10 @@ the profile.
   **T^irr = (d_0 − m_task) / (v_r + v_k)**
 
 T^irr is the time from onset, at clearance d_0, to the first violation if nothing reacts.
-For a hazard that is not geometric, it is the time to the first irreversible event: a
-reserve reached, a boundary crossed, a concurrence too late.
+This expression assumes a positive closing-speed bound and positive clearance to the
+task threshold at onset. If the bound is zero, derive the deadline from the first
+other irreversible event. Use a reachability, procedural or other deployment-specific
+model where stopping distance or constant closing speed is inappropriate.
 
 ### 4.4 Evidence age and freshness
 
@@ -185,7 +190,9 @@ stays nominal on channel c only while
 
 and τ_c is the acquisition time of the latest observation (when the sensor sampled the
 world, not when the message arrived). Subtracting T_sw makes a worst-case takeover finish
-before the evidence expires.
+before the evidence expires. Missing or incomparable timestamps leave the assumption
+unsupported. Reject a nominal configuration whose usable interval is nonpositive. Evidence
+that has already expired cannot be used to take over in time.
 
 ### 4.5 Reaction budget and allocation
 
@@ -199,13 +206,16 @@ limits speed to
 
   **v_r ≤ (d_0 − m_task) / B − v_k**
 
-or it relies on a hard generic margin around unclassified objects.
+or it relies on an independently justified hard margin around unclassified objects.
+Recompute the budget and deadline for the revised operating envelope. If neither
+option is feasible, refuse admission for nominal execution. Account for all work on the
+reaction path once, including the enforcer's wait and solve time wherever they occur.
 
 ### 4.6 Timing of revisions
 
 | Parameter | Value |
 |---|---|
-| Transaction time | T_tx = 2·T_comm + T_entry, with T_entry the worst-case time to reach the new entry set |
+| Prepare-to-acknowledge budget | For one prepare and acknowledgement round trip, T_tx = 2·T_comm + T_entry, with T_entry the worst-case time to reach the new entry set. Include additional rounds and commit dissemination in the deployment's time-to-effect budget. |
 | Retirement horizon | H_re = T_dec + T_comm + T_tx: retire only when the hazard cannot reach the scope within H_re, on n_off ≥ 2 consecutive observations |
 | Restoration | After a tightening for degraded evidence, restore only once the assumption has held for n_on ≥ 2 periods |
 | Reissue pacing | At most N_re reissues per handshake per task, refusals included, spaced by T_dec + 2·T_comm + T_tx |
@@ -213,25 +223,30 @@ or it relies on a hard generic margin around unclassified objects.
 
 ## 5. Refinement and establishment
 
-A parent obligation is upheld by **ordered children**, usually held at lower layers. The
-children **establish** the parent when:
+A parent obligation can be established by **ordered children**. Their evaluation windows
+must each cover the parent's window. During that window:
 
-- **Coverage.** Each child's assumption follows from the parent's assumption and the
-  guarantees of the children before it.
-- **Composition.** Under the parent's assumption, the children's guarantees together imply
-  the parent's guarantee.
+- **Coverage.** Each child's assumption follows from the parent's assumptions and the
+  guarantees already established by earlier children.
+- **Composition.** Under the parent's assumptions, the established child guarantees
+  jointly imply the parent's guarantee.
 
-With predicates named, both are checked by closure. A predicate is available when it is in
-the parent's assumption or an earlier child's guarantee, or when one of the parent's
-`establishment.lemmas` derives it from available predicates. The order rules out circular
-support: the keep-out relies on freshness, never the reverse.
+For a finite vocabulary, check implication by closure over reviewed lemmas and named
+predicates. Resolve every predicate to a shared meaning, entity, frame and time window
+before using it in a lemma. Only use a child predicate as a fact while the applicable
+mechanism actually supplies it. A monitored predicate that can fail must be guarded
+locally where it is needed. Treat unavailable or unsupported predicates as unknown.
 
-| Glass past a laptop | Holder | Assumes | Guarantees |
+| Glass past a laptop | Holder | Assumes | Provides |
 |---|---|---|---|
-| [Parent](examples/manipulator/1-parent-no-liquid-above-laptop.json) | G1 | `laptop_tracked` | `no_liquid_above:laptop` |
-| [Child 1: freshness](examples/manipulator/2-child-laptop-pose-fresh.json) | G1 | `laptop_tracked` | `laptop_pose_fresh` |
-| [Child 2: keep-out](examples/manipulator/3-child-laptop-keepout.json) | G0 | `laptop_pose_fresh` | `clear_of:laptop` |
-| Lemma | | `clear_of:laptop` ⇒ `no_liquid_above:laptop` | |
+| [Parent](examples/manipulator/1-parent-no-liquid-above-laptop.json) | G1 | Tracked laptop and supported pose freshness | No liquid above the laptop |
+| [Child 1](examples/manipulator/2-child-laptop-pose-fresh.json) | G1 | Tracked laptop | Monitors whether the pose is fresh and reports loss of support |
+| [Child 2](examples/manipulator/3-child-laptop-keepout.json) | G0 | Supported pose freshness | Enforces clearance between the horizontal footprints |
+
+The parent and the clearance child both rely on pose freshness. The controller checks
+that assumption locally before passing nominal commands. A reviewed implication from
+horizontal clearance to no overhead overlap establishes the parent under its
+assumptions. Loss of freshness invokes the reviewed recovery.
 
 ## 6. Operations and authority
 
@@ -247,8 +262,11 @@ support: the keep-out relies on freshness, never the reverse.
 | `suspend` / `resume` | Stops or resumes binding; never for hard handshakes | Grow / shrink |
 
 Authority (`authority`) is read from the version in force, never from the proposal.
-Priority never confers authority. Tightening is open because it only shrinks what the
-system may do; every operation that enlarges it names who may perform it.
+Priority orders proposals when obligations conflict. An empty or absent `tighten` list
+allows guardians with authority in the affected scope to propose a tightening.
+Use the explicit `relax` grant for suspension and the scoped `tighten` grant for resumption.
+Where no grant is recorded for any other operation, use the reviewed deployment policy
+or decline the change. Changing any grant requires authority under the current policy.
 
 ## 7. Admission
 
@@ -257,44 +275,52 @@ The registry admits a proposal only when all checks hold, and names the ones tha
 | Check | Holds when |
 |---|---|
 | Schema | The record is valid |
-| Version | `issue` names an id not in force; other operations name the next version of an id in force, with nothing else staged |
+| Version | New IDs start at version 1. Updates require the current version and propose its successor. Ended IDs stay in history and cannot restart at version 1. |
 | Operation | The declared operation matches the change (§2) |
 | Authority | The proposer holds authority for it on the version in force |
 | Floor | No parameter is past its floor or outside its range, and no floor moves |
 | Hard | A hard handshake is not loosened |
 | Deadline | B ≤ T^irr at the holder |
-| Parent | A child's parent is in force, at the named version |
+| Parent | A child references a parent at the named version in the resulting registry state |
 | Establishment | Every parent in force stays established once the proposal replaces its predecessor |
 | Fresh | Evidence cited in `provenance` is within its channel's maximum age |
 
-A rejected proposal changes nothing and does not consume a version number.
+Admission evaluates the complete resulting registry state. A transaction may carry a
+bundle of parent and child versions so that references resolve and established
+obligations stay established at commit. This also lets an initial refinement tree
+be introduced in one transaction. Rejected proposals do not consume a version number.
 
 ## 8. Update transactions
 
-**Epoch.** The registry increments an epoch on every commit. Messages carry the epoch
-their sender last saw, and commands carry the epoch they were checked against. Stale
-messages are refused, and stale commands are not executed.
+**Epoch.** The registry advances the committed command epoch on each commit. Every
+command carries the epoch and, during staging, the transaction fence it was checked
+against. Reject queued commands whose epoch or fence is no longer current. Identify
+each update and acknowledgement by transaction, base epoch, and exact candidate
+versions. A retry must not substitute different content under a staged identity.
 
-**Prepare.** The registry stages the admitted version at every enforcer in `enforcers`.
-While a version is staged, the enforcer admits only commands that both the old and the new
-version allow, and steers toward the new version's entry set: the states from which its
-filter is certified.
+**Prepare.** Stage the admitted bundle at every enforcing participant affected by the
+change, including participants that own a restriction being removed. Once staged,
+enforce the intersection of the old and candidate restrictions applicable in the
+edge's current mode. Use only an admissible action to reach the candidate's reviewed
+entry set. If no such action exists, invoke the reviewed fallback and refuse the
+update.
 
-**Acknowledge.** An enforcer acknowledges once that intersection is non-empty and the
-state is inside the new entry set, on fresh evidence, reporting the measured time this
-took. An enforcer that cannot get there refuses and says why; for example, no landing site
-would remain within glide range.
+**Acknowledge.** Acknowledge the exact prepared bundle only on fresh evidence, when
+its entry conditions hold and an admissible command exists. Revoke readiness when
+those conditions stop holding before commit. Delayed, duplicate or reordered messages
+must not change the outcome of a completed transaction.
 
-**Commit.** The registry commits when every named enforcer has acknowledged, the
-transaction is younger than T_tx, the epoch is unchanged, and admission still holds. The
-swap is atomic.
+**Commit.** Commit only with valid acknowledgements from all affected enforcers,
+while the base epoch, admission checks and transaction deadline still hold. Publish
+the bundle and new epoch as one registry transition. With distributed enforcers, use
+a command gate or equivalent fencing so no edge can execute an old-epoch command
+after the transition. An enforcer that cannot establish the outcome of a prepared
+transaction keeps the prepared restrictions or uses its reviewed recovery.
 
-**Abort.** On a refusal or expiry the version in force stays, uninterrupted. A refused
-update can be parked and offered again when whatever blocked it lifts. Handshakes without
-enforcers commit on admission.
-
-Staging, rather than swapping, is what keeps a transition from admitting a command that
-either version forbids.
+**Abort.** On refusal or expiry, record an authoritative abort, retain the committed
+version, and release the stages only after establishing that abort. A refused update
+can be proposed again when conditions change. An update with no affected enforcers
+can commit after admission.
 
 ## 9. Enforcement
 
@@ -306,10 +332,13 @@ Each command edge runs, every Δ_e, a local automaton with three kinds of mode:
 | Recovery k (hold, retreat, hover, divert, …) | plant limits ∩ hard handshakes ∩ commands of mode k |
 | Degraded | plant limits ∩ hard handshakes |
 
-The sets are taken over the handshakes in force and staged on the edge. Constraints are
-tiered by priority class: hard tiers are constraints, and slack on lower tiers is reported
-as an intervention. If the nominal problem is infeasible, the filter is solved again with
-the safety tiers alone. If that also fails, or any input is not finite, the edge holds.
+The sets are taken over the handshakes in force and staged on the edge. Priorities govern which obligations can be proposed for relaxation. Record softening of
+an enforced restriction through the authorized update procedure. If the admissible
+set is empty or an input is invalid, enter a reviewed recovery mode. Holding is one
+possible recovery only where the platform can hold safely. Degraded mode is eligible
+only if its hard limits and behavior have been reviewed for this failure. If every
+approved command set is empty, report infeasibility and engage the platform's
+independently reviewed emergency response.
 
 The edge stays nominal while every conditional handshake on it meets all of the following:
 
@@ -319,8 +348,7 @@ The edge stays nominal while every conditional handshake on it meets all of the 
 - the nominal admissible set is non-empty.
 
 When any of these fails, the edge switches within T_sw to the first eligible mode in the
-handshake's `fallback` order, without waiting for any other layer or link, and degraded
-mode is the last resort. It returns to nominal only when every check passes at once. Slow
+handshake's `fallback` order, without waiting for any other layer or link. It returns to nominal only when every check passes at once. Slow
 layers and failing links can delay a revision, never a fallback.
 
 ## 10. Evidence and retirement
@@ -330,8 +358,8 @@ is reported, but **the obligation stays in force**. A hazard that cannot be seen
 hazard that has gone.
 
 A guardian with authority can revise the handshake to fit the evidence that remains. It
-evaluates m(τ) at the current observation age, to cover what the unseen entity could have
-done, and accepts the older evidence. Accepting older evidence is a loosening, so it needs
+may accept older evidence only when a revised, validated uncertainty and motion bound
+covers that age. Unknown or unbounded evidence still invokes fallback. Accepting older evidence is a loosening, so it needs
 `relax` authority. The original parameters return once fresh evidence has persisted
 (§4.6).
 
@@ -364,7 +392,7 @@ Reports name the `id@version` they concern. Upward traffic is bounded:
 - a guardian asks for at most one revision per version;
 - reports naming a superseded version are discarded.
 
-**Conflicts.** The edge falls back first; it never drops constraints to make progress.
+**Conflicts.** The edge falls back first. Keep its hard constraints and use the restrictions of the reviewed recovery mode.
 A guardian with authority then relaxes obligations in increasing priority, each no
 further than its floor, through ordinary admission. If the floors conflict, or every
 remaining obligation outranks the task, it escalates.
@@ -382,8 +410,8 @@ of its protocol messages.
 | | Invariant | A common way to break it |
 |---|---|---|
 | I1 | Every executed command is admissible for its edge's mode | Dropping constraints to make progress |
-| I2 | The admissible set grows only through an authorized relaxation, retirement or revocation, never past a floor | Relaxing a margin in place without a new version |
-| I3 | A version never changes after it is proposed | Enforcement parameters kept outside the record, such as one global margin |
+| I2 | At a fixed mode and evaluation context, revising a committed restriction may enlarge it only with the required authority and within floors | Relaxing a margin in place without a new version |
+| I3 | A version never changes after it is proposed | Changing a shared clearance setting without a versioned update |
 | I4 | While a version is staged, its enforcers admit only commands both versions allow | Replacing the old version at prepare time |
 | I5 | A version commits only after every named enforcer acknowledges, with admission re-checked; all switch at one epoch | Applying a relaxation before acknowledgement; acknowledgements computed instantly, never exercising real latency |
 | I6 | No command checked against an older epoch is executed | Commands queued across a commit |
@@ -395,8 +423,8 @@ of its protocol messages.
 | I12 | After every commit, every parent in force is established by its children | Children that never appear in the logs |
 | I13 | Every enforced handshake in force satisfies B ≤ T^irr at its holder | Deadlines asserted instead of computed |
 
-Preserving these shows that the coordination is correct. Whether monitors, filters,
-templates and lemmas are correct is verified for those components themselves.
+These are coordination invariants. Validate the monitors, filters, fallback dynamics,
+templates and lemmas separately against the deployment's assurance claims.
 
 ## 13. Tests
 
@@ -420,7 +448,7 @@ different platforms. Tests are therefore derived for each embodiment by the impl
 | F1 | Hazard onset during execution | In effect at the enforcer within T^irr | I1, I13 |
 | F2 | Hazard resolves | Retired only after persistent positive evidence | I9, I10 |
 | F3 | Hazard leaves the sensor's view | Fallback before the evidence exceeds w_c; obligation kept | I7, I8, I9 |
-| F4 | Link loss between layers | Local fallback; no commit without acknowledgement | I5, I7, I8 |
+| F4 | Link loss between layers | Keep existing obligations. Fall back when required evidence or readiness is lost; no commit without acknowledgement | I5, I7, I8 |
 | F5 | Slow or failed reasoner | Fast hazards held below it, or by a hard generic margin | I1, I13 |
 | F6 | Conflicting obligations | Fallback; relaxation in increasing priority, within floors, by authorized participants | I1, I2 |
 | F7 | Blocked task | No relaxation of what outranks the task; escalation; safe stop | I2, I11 |

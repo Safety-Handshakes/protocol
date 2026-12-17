@@ -2,7 +2,7 @@
   "protocol": "shp/0.1",
   "id": "weather.cell_north",
   "version": 1,
-  "title": "Keep the route 20 NM from the storm cell",
+  "title": "Alert on a route conflict with the storm cell",
   "template": "convective-keepout",
   "issuer": "G2",
   "holder": "G1",
@@ -24,7 +24,7 @@
     "phase": "en route"
   },
   "assumption": {
-    "text": "Radar updates arrive at least every 5 minutes; the cell drifts under 30 kt.",
+    "text": "Radar evidence is current and the cell has a bounded drift speed.",
     "predicates": [
       "radar_current",
       "cell_drift_bounded"
@@ -37,11 +37,11 @@
     ]
   },
   "guarantee": {
-    "text": "The active route stays outside the cell grown by its drift plus 20 NM; otherwise the pilot is alerted with a reroute.",
+    "text": "Monitor route clearance and alert the pilot if the route conflicts with the modeled keep-out.",
     "predicates": [
       "route_clear_of:cell_north"
     ],
-    "function": "min over route of dist(route, cell_north) - (task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s) + stop_m) >= 0"
+    "function": "min over route of dist(route, cell_north) >= task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s)"
   },
   "params": {
     "task_margin_m": {
@@ -75,13 +75,6 @@
       "tighter": "larger",
       "floor": 60.0,
       "source": "illustrative (example profile, not a deployment)"
-    },
-    "stop_m": {
-      "value": 0.0,
-      "unit": "m",
-      "tighter": "larger",
-      "floor": 0.0,
-      "source": "illustrative (example profile, not a deployment)"
     }
   },
   "priority": {
@@ -101,17 +94,16 @@
     ]
   },
   "timing": {
-    "t_irr_s": 959.585,
+    "t_irr_s": 967.639,
     "budget": {
       "period_s": 120,
       "latency_s": 30,
       "decision_s": 10,
       "comm_s": 5,
-      "actuation_s": 60,
-      "recovery_s": 120,
+      "actuation_s": 0,
+      "recovery_s": 0,
       "clock_s": 1
-    },
-    "concurrence_by_s": 613.585
+    }
   },
   "validity": {
     "from": 0,
@@ -124,8 +116,8 @@
   "enforcers": [],
   "fallback": {
     "modes": [
-      "hold_short_of_cell",
-      "divert"
+      "alert_pilot",
+      "withhold_route_advice"
     ],
     "if_too_slow": "none"
   },

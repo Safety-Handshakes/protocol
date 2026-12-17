@@ -17,3 +17,5 @@ jobs:
         run: check-jsonschema --check-metaschema schema/handshake.schema.json
       - name: Every example conforms to the schema
         run: check-jsonschema --schemafile schema/handshake.schema.json examples/*/*.json
+      - name: Example refinement and timing checks
+        run: python -m unittest discover -s tests

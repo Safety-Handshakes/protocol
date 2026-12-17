@@ -34,9 +34,10 @@
     "phase": "carry"
   },
   "assumption": {
-    "text": "The laptop is tracked by the camera.",
+    "text": "The laptop pose is tracked and fresh.",
     "predicates": [
-      "laptop_tracked"
+      "laptop_tracked",
+      "laptop_pose_fresh"
     ]
   },
   "guarantee": {
@@ -91,7 +92,7 @@
           "clear_of:laptop"
         ],
         "to": "no_liquid_above:laptop",
-        "by": "Horizontal clearance of at least the margin rules out the glass being above the laptop."
+        "by": "Positive separation between the horizontal footprints rules out overhead overlap."
       }
     ]
   },

@@ -11,8 +11,8 @@
 
 # Safety Handshakes Protocol
 
-A specification for coordinating safety mechanisms across the layers of an autonomy
-stack: planners, learned policies, controllers and human operators.
+A specification for integrating safety coordination across planners, learned policies,
+controllers and human operators.
 
 Each layer gets a *guardian*. Guardians exchange *handshakes*, which are versioned
 obligations of the form "while assumption A holds, guarantee G is kept":
@@ -30,15 +30,16 @@ The protocol has been used on a Franka FR3 arm, a quadrotor, and two crewed airc
 
 ## What's in this repo
 
-This repository is a specification, not a library. There is nothing to install or run.
-You implement the protocol in your own stack, in any language, using:
+Use the specification, schema and worked examples to implement the protocol in your own
+stack. The repository includes checks for the example records.
 
 | File | Purpose |
 |---|---|
 | [`SPEC.md`](SPEC.md) | The protocol: concepts, parameter formulas, update rules, invariants, test procedure |
 | [`schema/handshake.schema.json`](schema/handshake.schema.json) | JSON Schema for the handshake record |
 | [`examples/`](examples/) | Valid handshakes for a manipulator, a multirotor and a crewed aircraft, with the profiles their numbers are computed from |
-| [`AGENTS.md`](AGENTS.md) | Instructions for a coding agent implementing the protocol in an existing stack |
+| [`INTEGRATION.md`](INTEGRATION.md) | Integration steps and a worked trace from issuance to recovery and revision |
+| [`AGENTS.md`](AGENTS.md) | Instructions for a coding agent integrating the protocol in an adopter's stack |
 
 ## Quick start
 
@@ -52,7 +53,7 @@ check-jsonschema --schemafile schema/handshake.schema.json examples/*/*.json
 ```
 
 Use the same command on handshakes your system produces. Any JSON Schema 2020-12
-validator works.
+validator works. Shape validation is the first step in [admission](SPEC.md#7-admission).
 
 **Implement it with a coding agent**
 
@@ -60,8 +61,9 @@ Clone this repository next to your stack, then give your agent (Claude Code, Cur
 Copilot) a prompt like:
 
 ```text
-Implement the Safety Handshakes Protocol in this repository, following
-../protocol/AGENTS.md. Do not modify the existing stack.
+Integrate Safety Handshakes into my autonomy stack using ../protocol/AGENTS.md.
+Start with one command edge and one hazard. Use my stack's existing interfaces
+and record the assumptions and checks for this integration.
 ```
 
 The agent maps your stack onto guardians and enforcers, computes the parameters from your
@@ -69,8 +71,8 @@ platform's measured properties, implements the protocol, and reports back what i
 
 **Implement it yourself**
 
-Read [`SPEC.md`](SPEC.md) §1–4 for the concepts and formulas, then §7–9 for admission,
-updates and enforcement. [`AGENTS.md`](AGENTS.md) lists the order of work.
+Start with [the integration guide](INTEGRATION.md). It maps the abstract roles to your
+stack and walks through what happens when evidence becomes stale or an update is refused.
 
 ## How it works
 
@@ -121,25 +123,27 @@ The keep-out that keeps a carried glass away from a laptop, abridged from
   },
   "guarantee": {
     "predicates": ["clear_of:laptop"],
-    "function": "h = dist(glass, laptop) - (task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s) + stop_m) >= 0"
+    "function": "h = dist_xy(glass_footprint, laptop_footprint) - (task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s) + stop_m) >= 0"
   },
   "params": {
     "task_margin_m": { "value": 0.1, "tighter": "larger", "floor": 0.05 },
-    "stop_m":        { "value": 0.029, "tighter": "larger", "floor": 0.029 }
+    "stop_m":        { "value": 0.051, "tighter": "larger", "floor": 0.051 }
   },
   "timing": { "t_irr_s": 0.4, "switch_s": 0.087 },
   "fallback": { "modes": ["hold", "retreat"] }
 }
 ```
 
-G1 issues this handshake and G0, the safety filter, enforces it. If the laptop's pose is
-older than 0.5 s, for example because something hides it from the camera, G0 holds the
-arm and reports up. The handshake stays in force. A guardian with authority can widen the
-margin to account for the uncertainty and let the arm continue.
+G1 issues this handshake and G0 checks each command. In this example, the observation
+limit is 0.5 s. After reserving time to switch controllers and accounting for clock
+offset, nominal commands require a pose younger than 0.408 s. If updates stop, G0
+enters recovery and reports the failure while the obligation stays registered. See
+[the three records and their derivations](examples/README.md#manipulator-glass-past-a-laptop).
 
 ## Documentation
 
 - [`SPEC.md`](SPEC.md): the full specification
+- [`INTEGRATION.md`](INTEGRATION.md): integration walkthrough
 - [`AGENTS.md`](AGENTS.md): instructions for coding agents
 - [`CHANGELOG.md`](CHANGELOG.md): release history
 - [Project page](https://safety-handshakes.github.io): videos and results

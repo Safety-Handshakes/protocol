@@ -11,7 +11,7 @@ Three records form one refinement: a parent held by G1 and two ordered children.
 | File | Holder | Role |
 |---|---|---|
 | `1-parent-no-liquid-above-laptop.json` | G1 | Parent: no liquid above the laptop |
-| `2-child-laptop-pose-fresh.json` | G1 | Child 1: the laptop's pose stays fresh (detected) |
+| `2-child-laptop-pose-fresh.json` | G1 | Child 1: check and report pose freshness (detected) |
 | `3-child-laptop-keepout.json` | G0 | Child 2: the control-rate filter keeps the glass clear (enforced) |
 
 Example profile and the values it gives in `3-child-laptop-keepout.json`:
@@ -27,9 +27,13 @@ Example profile and the values it gives in `3-child-laptop-keepout.json`:
 |---|---|---|
 | `switch_s` | T_sw = Δ_e + t_solve | 0.087 s |
 | `reaction_s` | T_sw + T_act | 0.117 s |
-| `stop_m` | v_r·Δ_e + v_r²/(2a_r) | 0.029 m |
+| `stop_m` | v_r·T_react + v_r²/(2a_r) | 0.051 m (rounded up) |
 | `t_irr_s` | (d_0 − m_task)/(v_r + v_k) = (0.20 − 0.10)/0.25 | 0.4 s |
-| budget B | sum of `timing.budget` | 0.223 s ≤ 0.4 s |
+| budget B | sum of `timing.budget` | 0.277 s ≤ 0.4 s |
+
+The pose's 0.5 s evidence limit gives a nominal cutoff of 0.408 s after subtracting
+the 0.087 s switch and 0.005 s clock reserves. The local monitor gates commands on
+this cutoff even if the upstream freshness monitor has yet to report.
 
 ## Multirotor: crowd standoff
 
@@ -44,17 +48,27 @@ Example profile and the values it gives in `3-child-laptop-keepout.json`:
 |---|---|---|
 | `switch_s` | Δ_e + t_solve | 0.22 s |
 | `reaction_s` | T_sw + T_act | 0.32 s |
-| `stop_m` | v_r·Δ_e + v_r²/(2a_r) | 5.167 m |
-| `t_irr_s` | (60 − 30)/(5 + 2) | 4.286 s |
-| budget B | sum of `timing.budget` | 3.027 s ≤ 4.286 s |
+| `stop_m` | v_r·T_react + v_r²/(2a_r) | 5.767 m |
+| `t_irr_s` | (60 − 30)/(5 + 2) | 4.285 s (rounded down) |
+| budget B | sum of `timing.budget` | 3.247 s ≤ 4.285 s |
 | `recovery_s` | time to stop, v_r/a_r | 1.667 s |
 
 ## Crewed aircraft: storm-cell keep-out
 
-A `detected` handshake. The pilot is relied on to act, so the stack only has to alert in
-time. The cell's drift bound of 15.4 m/s (30 kt) and the 20 NM (37,040 m) operating-policy
-floor set the margin terms. With budget B = 346 s and T^irr = 959.585 s, the pilot's
-concurrence is due by `concurrence_by_s` = T^irr − B = 613.585 s (SPEC §11).
+This detected handshake monitors the route and alerts the pilot. It leaves control with
+the pilot. A separate expected claim could specify the pilot's concurrence deadline.
+
+| Input or derived value | Illustrative value |
+|---|---|
+| Aircraft speed and cell drift bounds | 60 m/s and 15.4 m/s |
+| Policy clearance and onset distance | 37,040 m and 110,000 m |
+| Route-planning allowance | 60 s of additional cell drift |
+| Deadline | (110,000 − 37,040) / (60 + 15.4) = 967.639 s, rounded down |
+| Alert budget | 120 s sampling + 30 s processing + 10 s decision + 5 s delivery + 1 s clock reserve = 166 s |
+
+The alert budget ends at delivery. The route geometry uses a swept weather envelope
+and the 20 NM policy clearance. The example does not use the braking formula or
+credit pilot response time as part of its detected claim.
 
 ## Validate
 

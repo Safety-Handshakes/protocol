@@ -28,11 +28,12 @@ invariant you could not preserve.
    - `schema/handshake.schema.json`;
    - affected files in `examples/`;
    - `AGENTS.md`, if it changes what an implementer does.
-3. **Keep examples valid.** Every file in `examples/` must validate against the schema:
+3. **Keep examples valid.** Validate all JSON records in `examples/` and run the consistency checks:
 
    ```bash
    pip install check-jsonschema
    check-jsonschema --schemafile schema/handshake.schema.json examples/*/*.json
+   python -m unittest discover -s tests
    ```
 
 4. **Show your numbers.** A new or changed formula states its inputs, and every value in an

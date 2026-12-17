@@ -41,7 +41,7 @@
     "predicates": [
       "clear_of:crowd_1"
     ],
-    "function": "h = dist(aircraft, crowd_1 outline) - (task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s) + stop_m) >= 0; CBF: dh/dt >= -alpha*h"
+    "function": "h = dist(aircraft, crowd_1 outline) - (task_margin_m + uncertainty_m + speed_bound_mps*(age_s + reaction_s) + stop_m) >= 0"
   },
   "params": {
     "task_margin_m": {
@@ -77,17 +77,10 @@
       "source": "illustrative (example profile, not a deployment)"
     },
     "stop_m": {
-      "value": 5.167,
+      "value": 5.767,
       "unit": "m",
       "tighter": "larger",
-      "floor": 5.167,
-      "source": "illustrative (example profile, not a deployment)"
-    },
-    "cbf_alpha": {
-      "value": 1.0,
-      "unit": "1/s",
-      "tighter": "smaller",
-      "floor": 1.0,
+      "floor": 5.767,
       "source": "illustrative (example profile, not a deployment)"
     }
   },
@@ -109,11 +102,11 @@
     ]
   },
   "timing": {
-    "t_irr_s": 4.286,
+    "t_irr_s": 4.285,
     "budget": {
       "period_s": 1.0,
       "latency_s": 0.2,
-      "decision_s": 0,
+      "decision_s": 0.22,
       "comm_s": 0.05,
       "actuation_s": 0.1,
       "recovery_s": 1.667,
